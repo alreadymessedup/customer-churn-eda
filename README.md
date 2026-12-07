@@ -93,5 +93,4 @@ Key observations:
 - **The data looks synthetic and unusually clean/separable**, so real-world data would need more cleaning and show messier relationships.
 - Tenure and TotalCharges are mechanically linked (TotalCharges = Tenure × Monthly), so they carry redundant information.
 
-## 6. Suggested next steps
-Test on a larger dataset; build a simple model (e.g. logistic regression) to separate overlapping effects; investigate why high ticket volume precedes churn; target Month-to-Month and early-tenure customers with retention offers.
+
