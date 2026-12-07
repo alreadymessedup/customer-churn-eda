@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Churn KPI Dashboard</title>
+<style>
+:root{--bg:#f3f6f9;--ink:#17212b;--mute:#4f5d6b;--card:#fff;--line:#d5dde5;--churn:#c2540a;--keep:#1d5fa8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.7rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 10px}
+.sub{color:var(--mute);margin:0 0 18px}
+.filters{display:flex;flex-wrap:wrap;gap:14px;align-items:end;background:var(--card);border:1px solid var(--line);padding:12px 14px;border-radius:6px;margin-bottom:16px}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mute);gap:3px}
+select,button{font:inherit;padding:6px 10px;border:1px solid #8a98a6;border-radius:4px;background:#fff;color:var(--ink)}
+button{cursor:pointer;background:var(--ink);color:#fff;border-color:var(--ink)}
+:focus-visible{outline:3px solid #f0b400;outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.kpi b{display:block;font-size:1.9rem;line-height:1.2}
+.kpi span{color:var(--mute);font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:14px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px}
+.row{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;margin:6px 0;font-size:.9rem}
+.bar{background:#e6ebf0;height:22px;border-radius:3px;position:relative;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--churn)}
+.bar em{position:absolute;left:8px;top:0;line-height:22px;font-style:normal;font-size:.8rem;font-weight:600;color:#17212b;background:rgba(255,255,255,.85);padding:0 5px;border-radius:3px;top:2px;line-height:18px}
+.note{margin:10px 0 0;padding:8px 10px;background:#eef3f8;border-left:4px solid var(--keep);font-size:.9rem}
+table{border-collapse:collapse;width:100%;font-size:.88rem;display:block;overflow-x:auto}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tag{font-weight:600}.tag.y{color:var(--churn)}.tag.n{color:var(--keep)}
+details{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+dt{font-weight:600;margin-top:8px}dd{margin:0;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>Customer churn KPI dashboard</h1>
+<p class="sub">15 synthetic customers. Use the filters to change every number and chart below.</p>
+
+<section class="filters" aria-label="Filters">
+<label>Contract<select id="fc"></select></label>
+<label>Tenure<select id="ft"></select></label>
+<label>Payment method<select id="fp"></select></label>
+<button id="reset" type="button">Reset filters</button>
+</section>
+
+<section class="kpis" id="kpis" aria-live="polite"></section>
+
+<section class="grid">
+<div class="panel"><h2>Churn rate by contract</h2><div id="c1"></div><p class="note" id="n1"></p></div>
+<div class="panel"><h2>Churn rate by tenure (months)</h2><div id="c2"></div><p class="note" id="n2"></p></div>
+<div class="panel"><h2>Churn rate by payment method</h2><div id="c3"></div><p class="note" id="n3"></p></div>
+<div class="panel"><h2>Monthly revenue lost, by plan</h2><div id="c4"></div><p class="note" id="n4"></p></div>
+</section>
+
+<section class="panel" style="margin-top:14px"><h2>Customers in view</h2><div id="tbl"></div>
+<p class="note">Orange = churned, blue = retained. Status is also written as text, so colour is never the only signal.</p></section>
+
+<details open><summary><b>KPI definitions</b></summary><dl>
+<dt>Churn rate</dt><dd>Churned customers ÷ all customers in view.</dd>
+<dt>Retention rate</dt><dd>100% − churn rate (customers who stayed ÷ all customers in view).</dd>
+<dt>Revenue at risk</dt><dd>Monthly charges of churned customers ÷ monthly charges of all customers in view. It shows the share of monthly recurring revenue already lost. The dollar figure is that lost monthly revenue.</dd>
+<dt>Tenure KPIs</dt><dd>Average months as a customer for all, retained and churned customers. A big gap means customers leave early.</dd>
+<dt>Caveat</dt><dd>With 15 rows, one customer moves a rate by about 7 points. Treat patterns as leads to test, not proof.</dd></dl></details>
+</main>
+
+<script>
+// cols: id, contract, tenure months, plan, monthly charge, support tickets, payment, churned
+const D=[[1001,"Month-to-Month",12,"Basic",49.99,3,"Credit Card",1],[1002,"One Year",24,"Pro",79.99,1,"Bank Transfer",0],[1003,"Month-to-Month",6,"Basic",49.99,5,"UPI",1],[1004,"Two Year",36,"Enterprise",149.99,0,"Credit Card",0],[1005,"Month-to-Month",8,"Pro",79.99,4,"Debit Card",1],[1006,"One Year",18,"Basic",49.99,2,"UPI",0],[1007,"Month-to-Month",3,"Basic",49.99,6,"Credit Card",1],[1008,"Two Year",48,"Enterprise",149.99,1,"Bank Transfer",0],[1009,"One Year",15,"Pro",79.99,2,"Credit Card",0],[1010,"Month-to-Month",4,"Basic",49.99,4,"UPI",1],[1011,"Two Year",30,"Enterprise",149.99,0,"Credit Card",0],[1012,"Month-to-Month",14,"Pro",79.99,3,"Debit Card",1],[1013,"One Year",22,"Basic",49.99,1,"Bank Transfer",0],[1014,"Month-to-Month",2,"Basic",49.99,5,"UPI",1],[1015,"Two Year",40,"Enterprise",149.99,1,"Credit Card",0]]
+.map(r=>({id:"CUST-"+r[0],contract:r[1],tenure:r[2],plan:r[3],mrr:r[4],tickets:r[5],pay:r[6],churn:r[7]}));
+const band=t=>t<=6?"0-6":t<=12?"7-12":t<=24?"13-24":"25+";
+const BANDS=["0-6","7-12","13-24","25+"];
+const uniq=k=>[...new Set(D.map(d=>d[k]))].sort();
+const $=id=>document.getElementById(id);
+function fill(id,label,vals){$(id).innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option>${v}</option>`).join("")}
+fill("fc","All contracts",["Month-to-Month","One Year","Two Year"]);
+fill("ft","All tenures",BANDS);
+fill("fp","All payment methods",uniq("pay"));
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const pct=x=>Math.round(x*100)+"%";
+const avg=a=>a.length?(sum(a,x=>x.tenure)/a.length).toFixed(1):"–";
+const money=x=>"$"+x.toFixed(2);
+
+function bars(el,groups,data,valFn,labelFn,max){
+  $(el).innerHTML=groups.map(g=>{
+    const s=data.filter(d=>g.test(d));
+    const v=valFn(s);
+    return `<div class="row"><span>${g.name}</span><div class="bar" role="img" aria-label="${g.name}: ${labelFn(s,v)}"><i style="width:${max?Math.min(100,v/max*100):0}%"></i><em>${labelFn(s,v)}</em></div></div>`}).join("");
+}
+function insight(el,groups,data,txt){
+  const r=groups.map(g=>{const s=data.filter(d=>g.test(d));return{n:g.name,k:s.length,c:sum(s,d=>d.churn)}}).filter(x=>x.k);
+  if(!r.length){$(el).textContent="No customers match these filters.";return}
+  const top=r.reduce((a,b)=>b.c/b.k>a.c/a.k?b:a);
+  $(el).textContent=top.c?`${top.n} has the highest churn: ${top.c} of ${top.k} customers (${pct(top.c/top.k)}). ${txt}`:`No churn in this view. ${txt}`;
+}
+function render(){
+  const c=$("fc").value,t=$("ft").value,p=$("fp").value;
+  const data=D.filter(d=>(!c||d.contract===c)&&(!t||band(d.tenure)===t)&&(!p||d.pay===p));
+  const n=data.length,ch=data.filter(d=>d.churn),kp=data.filter(d=>!d.churn);
+  const mrr=sum(data,d=>d.mrr),lost=sum(ch,d=>d.mrr);
+  const k=(v,l)=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+  $("kpis").innerHTML=n?
+    k(n,"customers in view")+k(pct(ch.length/n),`churn rate (${ch.length} churned)`)+k(pct(kp.length/n),`retention rate (${kp.length} stayed)`)+
+    k(pct(lost/mrr),`revenue at risk (${money(lost)} of ${money(mrr)} per month)`)+
+    k(avg(data)+" mo","average tenure, all")+k(`${avg(kp)} vs ${avg(ch)}`,"tenure in months: retained vs churned")
+    :k("0","No customers match these filters. Reset the filters to see data.");
+  const rate=s=>s.length?sum(s,d=>d.churn)/s.length:0;
+  const rl=(s,v)=>s.length?`${pct(v)} (${sum(s,d=>d.churn)}/${s.length})`:"no customers";
+  const cg=["Month-to-Month","One Year","Two Year"].map(x=>({name:x,test:d=>d.contract===x}));
+  const tg=BANDS.map(x=>({name:x,test:d=>band(d.tenure)===x}));
+  const pg=uniq("pay").map(x=>({name:x,test:d=>d.pay===x}));
+  const ag=["Basic","Pro","Enterprise"].map(x=>({name:x,test:d=>d.plan===x}));
+  bars("c1",cg,data,rate,rl,1);bars("c2",tg,data,rate,rl,1);bars("c3",pg,data,rate,rl,1);
+  const lostBy=s=>sum(s.filter(d=>d.churn),d=>d.mrr);
+  bars("c4",ag,data,lostBy,(s,v)=>`${money(v)} lost`,Math.max(1,...ag.map(g=>lostBy(data.filter(g.test)))));
+  insight("n1",cg,data,"Customers on longer contracts rarely leave, so moving people off month-to-month is the clearest retention lever.");
+  insight("n2",tg,data,"Early months are the danger zone. Onboarding and first-year support matter most.");
+  insight("n3",pg,data,"Payment method may only reflect who is on short contracts. Check before acting on it, and note the small group sizes.");
+  const lp=ag.map(g=>({n:g.name,v:lostBy(data.filter(g.test))})).reduce((a,b)=>b.v>a.v?b:a);
+  $("n4").textContent=lp.v?`The ${lp.n} plan loses the most: ${money(lp.v)} per month. Basic customers churn often but pay less each, so keeping a few Pro customers protects as much revenue as several Basic ones.`:"No revenue lost in this view.";
+  $("tbl").innerHTML=`<table><tr><th>Customer</th><th>Contract</th><th>Tenure</th><th>Plan</th><th>Monthly</th><th>Tickets</th><th>Payment</th><th>Status</th></tr>`+
+    data.map(d=>`<tr><td>${d.id}</td><td>${d.contract}</td><td>${d.tenure} mo</td><td>${d.plan}</td><td>${money(d.mrr)}</td><td>${d.tickets}</td><td>${d.pay}</td><td class="tag ${d.churn?"y":"n"}">${d.churn?"Churned":"Retained"}</td></tr>`).join("")+`</table>`;
+}
+["fc","ft","fp"].forEach(i=>$(i).addEventListener("change",render));
+$("reset").addEventListener("click",()=>{["fc","ft","fp"].forEach(i=>$(i).value="");render()});
+render();
+</script>
+</body>
+</html>
