@@ -1,0 +1,6 @@
+column,lower_fence,upper_fence,n_outliers,ids
+Age,4.5,72.5,0,[]
+TenureMonths,-23.0,57.0,0,[]
+MonthlyCharges,-47.51,212.49,0,[]
+TotalCharges,-3689.82,7349.46,0,[]
+SupportTickets,-3.5,8.5,0,[]

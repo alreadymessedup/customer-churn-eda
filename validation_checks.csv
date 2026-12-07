@@ -1,0 +1,12 @@
+check,result,detail
+No missing values,PASS,
+CustomerID unique,PASS,
+CustomerID format CUST-####,PASS,
+Age within 18-100,PASS,
+Tenure > 0,PASS,
+Charges > 0,PASS,
+SupportTickets >= 0,PASS,
+TotalCharges == Tenure x Monthly (±0.01),PASS,max diff=0.0
+Churn only Yes/No,PASS,
+One price per subscription tier,PASS,
+Categories in expected sets,PASS,

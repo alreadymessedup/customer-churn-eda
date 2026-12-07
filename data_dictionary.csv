@@ -1,0 +1,15 @@
+column,type,description,origin,validation_rule
+CustomerID,string,"Unique customer identifier, format CUST-####",Original,"Unique, no nulls"
+Gender,category,Male / Female,Original,"Title-cased, trimmed"
+Age,int,Customer age in years,Original,18-100
+TenureMonths,int,Months as a customer,Original,>0
+SubscriptionType,category,Basic / Pro / Enterprise (one fixed price per tier),Original,
+MonthlyCharges,float,Monthly fee in currency units,Original,>0
+TotalCharges,float,Lifetime billed amount,Original,= TenureMonths x MonthlyCharges (±0.01)
+ContractType,category,Month-to-Month / One Year / Two Year,Original,
+SupportTickets,int,Number of support tickets raised,Original,>=0
+PaymentMethod,category,Credit Card / Debit Card / UPI / Bank Transfer,Original,
+Churn,category,"Yes = customer left, No = retained",Original,Yes/No
+ChurnFlag,int (0/1),Numeric version of Churn (1 = churned),Derived,Churn=='Yes'
+AgeGroup,category,"18-29, 30-44, 45-59, 60+",Derived,From Age
+TenureBand,category,"0-6, 7-12, 13-24, 25+ months",Derived,From TenureMonths
